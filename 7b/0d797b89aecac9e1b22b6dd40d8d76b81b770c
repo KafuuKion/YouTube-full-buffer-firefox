@@ -1,0 +1,21 @@
+.gitignore
+  s_cfa022c05e70fe::t_3eea22b3807813 1-3
+docs/implementation-progress.md
+  s_cfa022c05e70fe::t_3eea22b3807813 1-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.49-trip",
+  "base_commit_sha": "7b0d797b89aecac9e1b22b6dd40d8d76b81b770c",
+  "prompts": {},
+  "sessions": {
+    "s_cfa022c05e70fe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1115e-1455-7ce2-a3b1-622b4242beac",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

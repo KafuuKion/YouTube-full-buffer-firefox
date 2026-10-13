@@ -138,8 +138,9 @@
   function findFirstGap(ranges, from, to) {
     let cursor = from;
     for (const [start, end] of ranges) {
-      if (cursor >= to - TAIL_TOLERANCE) return null;
+      if (cursor >= to - GAP_EPSILON) return null;
       if (end <= cursor + GAP_EPSILON) continue;
+      if (start >= to) break;
       if (start > cursor + GAP_EPSILON) return { start: cursor, end: Math.min(start, to) };
       cursor = Math.max(cursor, end);
     }
@@ -205,6 +206,7 @@
       run.restoreAllowed = false;
       throw new Error('播放器出现媒体错误，缓冲任务已停止。');
     }
+    if (!run.restoreAllowed) throw new Error(run.stopMessage || '已停止恢复，由当前播放器继续控制播放。');
     if (!allowStopped && run.stopReason) throw new Error(run.stopMessage);
     if (checkBudget && now() - run.startedAt >= MAX_RUN_MS) throw new Error('已达到30分钟运行上限，缓冲未完成。');
   }
@@ -255,18 +257,21 @@
 
   async function waitForProgress(run, target, baseline) {
     let highWater = baseline;
+    let observedEdge = baseline;
     let lastProgress = now();
+    let lastGrowth = now();
     let nextNotice = now();
     const seekDeadline = now() + RESTORE_MS;
     await waitForCondition(run, () => {
       const ranges = readRanges(run.video);
       const edge = getContiguousBufferedEnd(ranges, run.from);
       if (edge === null || edge < baseline - GAP_EPSILON) throw new Error('浏览器或播放器已回收前方数据，无法保持连续缓冲。');
+      if (edge > observedEdge + GAP_EPSILON) { observedEdge = edge; lastGrowth = now(); }
       if (edge > highWater + PROGRESS_THRESHOLD) { highWater = edge; lastProgress = now(); }
       const atTarget = Math.abs(run.video.currentTime - target) <= POSITION_TOLERANCE;
       if (now() >= seekDeadline && !atTarget) throw new Error('播放器没有停在目标位置，已停止以避免重复跳转。');
       if (atTarget && !run.video.seeking && !findFirstGap(ranges, run.from, run.end)) return true;
-      if (atTarget && !run.video.seeking && edge > baseline + PROGRESS_THRESHOLD && now() - lastProgress >= QUIET_MS) return true;
+      if (atTarget && !run.video.seeking && edge > baseline + GAP_EPSILON && now() - lastGrowth >= QUIET_MS) return true;
       if (now() - lastProgress >= STALL_MS) throw new Error('连续缓冲长时间没有进展，网络、播放器或缓存容量可能限制了加载。');
       if (now() >= nextNotice) {
         showStatus(`剩余部分已缓冲${bufferedPercent(ranges, run.from, run.end)}%，正在加载${formatTime(target)}附近的数据。再次按B可取消。`, true);
@@ -284,6 +289,7 @@
       if (Math.abs(video.currentTime - run.from) > POSITION_TOLERANCE || video.seeking) seekVideo(video, run.from, run);
       else run.expectedTarget = run.from;
       await waitForCondition(run, () => !video.seeking && Math.abs(video.currentTime - run.from) <= POSITION_TOLERANCE, { timeoutMs: RESTORE_MS, allowStopped: true, checkBudget: false, timeoutMessage: '未能恢复原播放位置，请手动定位。' });
+      assertRunIsCurrent(run, { allowStopped: true, checkBudget: false });
       video.playbackRate = run.playbackRate;
       if (run.wasPaused) {
         pauseVideo(video);
@@ -303,6 +309,7 @@
           throw error;
         }
       }
+      assertRunIsCurrent(run, { allowStopped: true, checkBudget: false });
       if (!sourceMatches(run) || Math.abs(video.currentTime - run.from) > POSITION_TOLERANCE || video.paused !== run.wasPaused || Math.abs(video.playbackRate - run.playbackRate) > GAP_EPSILON) throw new Error('播放器没有恢复到原状态，请手动确认播放位置。');
       return { restored: true, skipped: false, message: '已恢复原播放位置和播放状态。' };
     } catch (error) {
@@ -322,16 +329,21 @@
       stopRun(run, 'user', '已停止缓冲，保留当前播放位置。', false);
     });
     listen(run.video, 'ratechange', () => {
-      if (run.phase === 'buffering' && Math.abs(run.video.playbackRate - run.playbackRate) > GAP_EPSILON) stopRun(run, 'user', '播放速度已改变，已停止缓冲。', false);
+      if (Math.abs(run.video.playbackRate - run.playbackRate) > GAP_EPSILON) stopRun(run, 'user', '播放速度已改变，已停止缓冲。', false);
     });
     const userControl = event => {
       if (!event.isTrusted || isEditableTarget(event)) return;
       if (event.type === 'keydown' && ['Space', 'KeyK', 'KeyJ', 'KeyL', 'ArrowLeft', 'ArrowRight', 'Home', 'End', ...Array.from({ length: 10 }, (_, i) => `Digit${i}`)].includes(event.code)) stopRun(run, 'user', '已停止缓冲，由你继续控制播放。', false);
-      if (event.type === 'pointerdown' && event.target instanceof Element && getPlayer(run.video)?.contains(event.target) && event.target.closest('video, .ytp-progress-bar, .ytp-play-button')) stopRun(run, 'user', '已停止缓冲，由你继续控制播放。', false);
+      if (event.type === 'keydown' && event.code === 'Enter' && event.target instanceof Element && getPlayer(run.video)?.contains(event.target) && event.target.closest('.ytp-play-button, .ytp-large-play-button')) stopRun(run, 'user', '已停止缓冲，由你继续控制播放。', false);
+      if (event.type === 'pointerdown' && event.target instanceof Element && getPlayer(run.video)?.contains(event.target) && event.target.closest('video, .ytp-progress-bar, .ytp-progress-bar-container, .ytp-play-button, .ytp-large-play-button')) stopRun(run, 'user', '已停止缓冲，由你继续控制播放。', false);
     };
     listen(window, 'keydown', userControl, true);
     listen(window, 'pointerdown', userControl, true);
-    return () => listeners.forEach(remove => remove());
+    return () => {
+      let error = null;
+      for (const remove of listeners) { try { remove(); } catch (failure) { error ||= failure; } }
+      if (error) throw error;
+    };
   }
 
   async function bufferRemaining(video) {
@@ -373,13 +385,24 @@
       if (!completed) throw new Error('已达到定位次数上限，缓冲未完成。');
     } catch (error) { outcome = error.message || '缓冲发生未知错误。'; }
     finally {
-      restoration = await restorePlayback(video, run);
-      unwatch?.();
-      try { release?.(); } catch (error) { outcome = outcome || `缓冲保护恢复失败：${error.message}`; }
-      if (completed && sourceMatches(run) && findFirstGap(readRanges(video), from, video.duration)) { completed = false; outcome = '恢复播放后缓冲范围已改变，剩余数据没有连续覆盖到结尾。'; }
-      run.phase = 'finished';
-      run.wake = null;
-      if (activeRun === run) activeRun = null;
+      try {
+        restoration = await restorePlayback(video, run);
+      } catch (error) {
+        restoration = { restored: false, skipped: !run.restoreAllowed, message: `未能确认播放恢复：${error.message || '播放器状态不可用。'}` };
+      } finally {
+        try { unwatch?.(); } catch (error) { outcome ||= `状态监听清理失败：${error.message}`; }
+        try { release?.(); } catch (error) { outcome ||= `缓冲保护恢复失败：${error.message}`; }
+        try {
+          if (completed && sourceMatches(run) && findFirstGap(readRanges(video), from, video.duration)) { completed = false; outcome = '恢复播放后缓冲范围已改变，剩余数据没有连续覆盖到结尾。'; }
+        } catch (error) {
+          completed = false;
+          outcome = `无法确认最终缓冲范围：${error.message || '播放器状态不可用。'}`;
+        } finally {
+          run.phase = 'finished';
+          run.wake = null;
+          if (activeRun === run) activeRun = null;
+        }
+      }
     }
     if (getVideo() !== video || getVideoIdentity() !== run.identity) return;
     if (run.stopReason === 'user') { showStatus(run.stopMessage); return; }

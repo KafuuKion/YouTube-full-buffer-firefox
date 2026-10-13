@@ -15,11 +15,13 @@
 3. 已有初版：等待起点数据；同一目标等待连续范围增长，增长静止1.5秒后再决定下一次定位；1秒轮询兜底。
 4. 已完成模块模拟：document-start追踪媒体源，对当前SourceBuffer实例使用原生尾端空删除，34项轻量模拟通过。完整集成仍待核验。
 5. 已有初版：全屏通知迁移、composedPath与编辑状态识别、手动接管停止及单次buffered快照。
-6. 进行中：候选已生成且语法检查通过，正在执行完整候选的轻量模拟与独立复核。
+6. 进行中：首轮完整候选19项模拟通过；独立复核补出的恢复期接管、异常清理、末尾内部缺口与微小进展问题已修正。新候选再次通过语法检查，正在执行扩展模拟。
 
 ## 当前检查点与继续入口
 
-候选源码src/preview-core.js及src/buffer-tracker.js已落盘。scripts/build-preview.cjs生成candidates/youtube-buffer-remaining-v2.user.js，初版生成文件约35KB。现用脚本未修改。当前完整候选尚未通过全部模拟，不能据此宣称可安装使用或Firefox验收通过。
+候选源码src/preview-core.js及src/buffer-tracker.js已落盘。scripts/build-preview.cjs生成candidates/youtube-buffer-remaining-v2.user.js，修订后的生成文件约36KB。现用脚本未修改。扩展模拟尚在进行，不能据此宣称候选已经Firefox验收通过。
+
+已保存的源码检查点：cd28582为候选初版。当前修订增强了恢复期间的手动接管与最内层异常清理；尾部容差仅用于扫描后的剩余尾段，不再跳过接近结尾的内部缺口。持续增长的静止计时与20毫秒有效进展阈值已分开。
 
 继续工作时先运行node scripts/build-preview.cjs，再运行node --check candidates/youtube-buffer-remaining-v2.user.js、node scripts/check-buffer-tracker.cjs及node scripts/check-preview.cjs。所有验证只在小型模拟中前进虚拟时间，不真实等待或下载媒体。检查data/preview-check-2026-10-13.json中的失败项，再修正src文件并重新生成候选。
 

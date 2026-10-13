@@ -1,0 +1,21 @@
+src/preview-core.js
+  s_cfa022c05e70fe::t_bab7369a7d015f 141,143,209,260,262,269,274,292,312,332,337-338,342-346,388-405
+docs/implementation-progress.md
+  s_cfa022c05e70fe::t_3a7aeb09ff671f 18,22-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.49-trip",
+  "base_commit_sha": "48c44d50fa13865d0507d0b2bb0f69471e2ba1c1",
+  "prompts": {},
+  "sessions": {
+    "s_cfa022c05e70fe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1115e-1455-7ce2-a3b1-622b4242beac",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

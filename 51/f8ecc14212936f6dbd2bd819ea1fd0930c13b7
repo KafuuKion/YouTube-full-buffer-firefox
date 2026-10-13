@@ -1,0 +1,50 @@
+data/buffer-tracker-2026-10-13.json
+  s_cfa022c05e70fe::t_768a30ecf38476 4
+data/implementation-delivery-2026-10-13.json
+  s_cfa022c05e70fe::t_b4105e17757545 1-16
+scripts/check-delivery.cjs
+  s_cfa022c05e70fe::t_48fc7e1017b618 25-28
+  s_cfa022c05e70fe::t_ce5617c93b8fe1 1-13,15-24,29-31
+  s_cfa022c05e70fe::t_4ba0981eecdb74 14
+scripts/check-preview.cjs
+  s_cfa022c05e70fe::t_864b34015f2653 339-342,363,499-503
+  s_cfa022c05e70fe::t_fc52bffa2b70d1 63-73,97,314,343-362,450-470,504
+  s_cfa022c05e70fe::t_3d78d6544c2d9c 417-423,445
+  s_cfa022c05e70fe::t_68a447499b097a 199-200,244-248,253-267,402-416,446-449,477-478,480-481,494
+  s_cfa022c05e70fe::t_7a59d0010b388d 158-162,424-444
+scripts/check-buffer-tracker.cjs
+  s_cfa022c05e70fe::t_48fc7e1017b618 5,215
+candidates/youtube-buffer-remaining-v2.user.js
+  s_cfa022c05e70fe::t_83d72ed4a90315 690
+docs/preview-v2.md
+  s_cfa022c05e70fe::t_ce5617c93b8fe1 1-41,43-49
+  s_cfa022c05e70fe::t_4ba0981eecdb74 42
+data/preview-check-2026-10-13.json
+  s_cfa022c05e70fe::t_b1bd64df83a08e 7,9,268-339,758-821,824-896
+  s_cfa022c05e70fe::t_5e13ac45f528ec 10,234-267,582-659,661-725,1161-1190
+  s_cfa022c05e70fe::t_393009288f7f24 1-6,8,11-12,70-233,340-503,822-823,897-1050,1115-1160,1191-1206
+  s_cfa022c05e70fe::t_692298c21b8177 13-69,504-578,726-757,1051-1114
+  s_cfa022c05e70fe::t_d1e3b64e74b382 579-581,660
+docs/implementation-progress.md
+  s_cfa022c05e70fe::t_c52fb528778a4f 9,14-18,22,24,26-32
+src/preview-core.js
+  s_cfa022c05e70fe::t_c2b224bf3358f6 377
+README.md
+  s_cfa022c05e70fe::t_c52fb528778a4f 11-16,41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.49-trip",
+  "base_commit_sha": "51f8ecc14212936f6dbd2bd819ea1fd0930c13b7",
+  "prompts": {},
+  "sessions": {
+    "s_cfa022c05e70fe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1115e-1455-7ce2-a3b1-622b4242beac",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

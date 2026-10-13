@@ -11,11 +11,17 @@
 ## 实现步骤
 
 1. 已完成：创建基线提交，保存现用脚本。
-2. 进行中：修复任务生命周期、恢复核对、媒体源识别及缓冲区精度。
-3. 待完成：以连续缓冲进展作为等待条件，等待初始数据，减少重复定位。
-4. 待完成：追踪当前媒体源，按SourceBuffer实例保护数据，保留原生删除的异步行为。
-5. 待完成：全屏提示、编辑区域识别、手动接管与资源优化。
-6. 待完成：轻量模拟、语法检查与独立代码复核。
+2. 已有初版：任务保持到恢复结束，恢复后核对位置、播放状态及实际缓冲；识别媒体源和画质变化；拆分内部与结尾容差。
+3. 已有初版：等待起点数据；同一目标等待连续范围增长，增长静止1.5秒后再决定下一次定位；1秒轮询兜底。
+4. 已完成模块模拟：document-start追踪媒体源，对当前SourceBuffer实例使用原生尾端空删除，34项轻量模拟通过。完整集成仍待核验。
+5. 已有初版：全屏通知迁移、composedPath与编辑状态识别、手动接管停止及单次buffered快照。
+6. 进行中：候选已生成且语法检查通过，正在执行完整候选的轻量模拟与独立复核。
+
+## 当前检查点与继续入口
+
+候选源码src/preview-core.js及src/buffer-tracker.js已落盘。scripts/build-preview.cjs生成candidates/youtube-buffer-remaining-v2.user.js，初版生成文件约35KB。现用脚本未修改。当前完整候选尚未通过全部模拟，不能据此宣称可安装使用或Firefox验收通过。
+
+继续工作时先运行node scripts/build-preview.cjs，再运行node --check candidates/youtube-buffer-remaining-v2.user.js、node scripts/check-buffer-tracker.cjs及node scripts/check-preview.cjs。所有验证只在小型模拟中前进虚拟时间，不真实等待或下载媒体。检查data/preview-check-2026-10-13.json中的失败项，再修正src文件并重新生成候选。
 
 ## 设计决定
 

@@ -1,0 +1,144 @@
+{
+  "date": "2026-10-13",
+  "method": "Node VM中的无依赖MSE行为模拟，未调用浏览器、下载媒体或测量真实取流",
+  "count": 34,
+  "passed": 34,
+  "results": [
+    {
+      "name": "URL识别与SourceBuffer原型保持原样",
+      "pass": true
+    },
+    {
+      "name": "保护调用保留原生updating与完成事件",
+      "pass": true
+    },
+    {
+      "name": "合法duration起点及Infinity终点",
+      "pass": true
+    },
+    {
+      "name": "其他播放器照常删除",
+      "pass": true
+    },
+    {
+      "name": "保留负起点原生异常并解除保护",
+      "pass": true
+    },
+    {
+      "name": "保留超时长起点原生异常并解除保护",
+      "pass": true
+    },
+    {
+      "name": "保留NaN起点原生异常并解除保护",
+      "pass": true
+    },
+    {
+      "name": "保留无限起点原生异常并解除保护",
+      "pass": true
+    },
+    {
+      "name": "保留反向终点原生异常并解除保护",
+      "pass": true
+    },
+    {
+      "name": "保留NaN终点原生异常并解除保护",
+      "pass": true
+    },
+    {
+      "name": "保留缺少终点原生异常并解除保护",
+      "pass": true
+    },
+    {
+      "name": "保留BigInt参数原生异常并解除保护",
+      "pass": true
+    },
+    {
+      "name": "updating的InvalidStateError不被掩盖",
+      "pass": true
+    },
+    {
+      "name": "数字字符串保留原生转换且明确停止保护",
+      "pass": true
+    },
+    {
+      "name": "对象参数只转换一次",
+      "pass": true
+    },
+    {
+      "name": "add媒体轨道立即增加generation并报告unsafeSource",
+      "pass": true
+    },
+    {
+      "name": "remove媒体轨道立即增加generation并报告unsafeSource",
+      "pass": true
+    },
+    {
+      "name": "来源切换立即解除旧保护",
+      "pass": true
+    },
+    {
+      "name": "媒体断开立即解除且不留下监听器",
+      "pass": true
+    },
+    {
+      "name": "撤销URL后已连接播放器仍可识别",
+      "pass": true
+    },
+    {
+      "name": "后安装的实例包装不被release覆盖",
+      "pass": true
+    },
+    {
+      "name": "后安装的原型包装可接手且停止旧保护",
+      "pass": true
+    },
+    {
+      "name": "后安装全局钩子不会被dispose覆盖",
+      "pass": true
+    },
+    {
+      "name": "扩展冻结实例包装后release仍可安全停用",
+      "pass": true
+    },
+    {
+      "name": "扩展冻结全局钩子后dispose仍可安全停用",
+      "pass": true
+    },
+    {
+      "name": "重复release幂等并释放全部监听器",
+      "pass": true
+    },
+    {
+      "name": "dispose主动解除保护且不调用旧任务fault",
+      "pass": true
+    },
+    {
+      "name": "部分安装失败会完整回滚",
+      "pass": true
+    },
+    {
+      "name": "Infinity媒体时长拒绝保护",
+      "pass": true
+    },
+    {
+      "name": "NaN媒体时长拒绝保护",
+      "pass": true
+    },
+    {
+      "name": "缓冲末端越过时长时报告限制并停止保护",
+      "pass": true
+    },
+    {
+      "name": "旧任务失效后不影响新任务回调",
+      "pass": true
+    },
+    {
+      "name": "同源已有任务拒绝第二次保护",
+      "pass": true
+    },
+    {
+      "name": "无法映射的已有blob来源明确拒绝",
+      "pass": true
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const root = path.resolve(__dirname, '..');
+const core = fs.readFileSync(path.join(root, 'src/preview-core.js'), 'utf8');
+const tracker = fs.readFileSync(path.join(root, 'src/buffer-tracker.js'), 'utf8');
+const marker = '/*__BUFFER_TRACKER__*/';
+if (core.split(marker).length !== 2) throw new Error('Expected exactly one tracker marker.');
+const built = core.replace(marker, () => tracker);
+const output = path.join(root, 'candidates/youtube-buffer-remaining-v2.user.js');
+fs.mkdirSync(path.dirname(output), { recursive: true });
+fs.writeFileSync(output, built);
+const sha256 = crypto.createHash('sha256').update(built).digest('hex');
+process.stdout.write(`${JSON.stringify({ output, sha256, bytes: Buffer.byteLength(built) })}\n`);

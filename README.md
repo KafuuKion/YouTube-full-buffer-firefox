@@ -8,6 +8,12 @@
 
 2026年10月6日检查到Firefox的扩展列表包括YouTube Auto HD + FPS、SponsorBlock for YouTube、uBlock Origin和Youtube-shorts block。脚本不替换播放器、不改画质，也不接管网络请求；在缓冲任务运行期间通过整页SourceBuffer原型保护媒体段，结束时恢复原方法。其他扩展仍可能改变YouTube的画质选择、页面导航、网络请求或媒体缓冲行为。
 
+## 优化预览版与git留存
+
+2026年10月13日已创建git。main分支提交090bd8a保存优化前的完整项目，现用脚本保持原哈希；优化工作在improve-buffer-stability分支进行。独立候选为[`candidates/youtube-buffer-remaining-v2.user.js`](./candidates/youtube-buffer-remaining-v2.user.js)，版本2.0.0-preview.1。
+
+候选实现了恢复后核对、连续进展等待、初始数据等待、媒体源变化停止、手动接管、全屏提示和当前SourceBuffer实例保护。完整候选38项模拟、保护模块34项模拟、语法及产物一致性检查通过。本轮没有安装候选、控制Firefox或下载媒体，模拟结果不构成浏览器验收。使用说明见[优化预览版说明](./docs/preview-v2.md)，可恢复的最新进度见[实现进度](./docs/implementation-progress.md)。
+
 ## 安装或更新
 
 1. 在Firefox打开Tampermonkey的「创建新脚本」页面。
@@ -32,7 +38,7 @@
 
 本轮在暂停浏览器测试后，通过静态审查和轻量模拟复现10项边界行为。优先问题是：恢复位置失败或恢复后缓冲区改变时仍可能显示成功；目标点刚缓冲就结束等待可能过早失败；尾部容差重复应用；同一video换媒体源未被识别；缓冲保护影响整页SourceBuffer。详细影响、优化顺序和证据见[代码审查报告](./docs/code-review-2026-10-13.md)、[原始模拟结果](./data/review-2026-10-13.json)。
 
-当前本地文件头实际为1.5.0，哈希与此前留档一致；下方1.5.1指历史Firefox验收记录，本轮未核对已安装源码。稳定脚本没有修改。本轮模拟不构成新的Firefox验收。当前目录不是git仓库，没有可审查或改写的提交历史。
+当前本地文件头实际为1.5.0，哈希与此前留档一致；下方1.5.1指历史Firefox验收记录，本轮未核对已安装源码。稳定脚本没有修改。本轮模拟不构成新的Firefox验收。审查时目录尚无git仓库，随后已创建仓库并提交当前版本，详见上方优化预览版与git留存。
 
 ## 版本触发路径对比
 

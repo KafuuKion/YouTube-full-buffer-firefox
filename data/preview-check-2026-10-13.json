@@ -1,0 +1,1206 @@
+{
+  "date": "2026-10-13",
+  "method": "Generated candidate executed with temporary in-memory VM hooks. Virtual media, native asynchronous removal events and virtual timers are modeled; no browser, network, media download or real-time wait.",
+  "limitation": "Passing simulations establish code behavior for modeled inputs, not Firefox/YouTube acceptance or real media throughput. MSE browser eviction remains outside script control.",
+  "source": "/Users/kion_ct/Documents/Dev/YouTube-full-buffer-firefox/candidates/youtube-buffer-remaining-v2.user.js",
+  "sourceVersion": "2.0.0-preview.1",
+  "sourceSha256": "4d2483e5c60fac132a3f06a6b0725589594ec672cda93cf6981b944ca746182d",
+  "sourceUnchanged": true,
+  "passed": 38,
+  "failed": 0,
+  "scenarios": [
+    {
+      "id": "complete_buffer_fast_path_does_not_move_or_pause",
+      "category": "fast_path",
+      "passed": true,
+      "observed": {
+        "time": 10,
+        "paused": false,
+        "rate": 1.5,
+        "buffered": [
+          [
+            10,
+            100
+          ]
+        ],
+        "seeks": [],
+        "notices": [
+          "剩余视频已经连续缓冲到结尾。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "untracked_existing_source_fails_without_player_changes",
+      "category": "source_ownership",
+      "passed": true,
+      "observed": {
+        "time": 10,
+        "paused": false,
+        "rate": 1.5,
+        "buffered": [
+          [
+            10,
+            30
+          ]
+        ],
+        "seeks": [],
+        "notices": [
+          "正在恢复原播放位置和播放状态，请稍候。",
+          "缓冲未完成：无法识别当前播放器的MediaSource；需要在页面加载前启用候选脚本并刷新。已恢复原播放位置和播放状态。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "scoped_guard_keeps_native_completion_events",
+      "category": "mse_guard",
+      "passed": true,
+      "observed": {
+        "nativeCalls": [
+          {
+            "type": "main-video",
+            "start": 100,
+            "end": "Infinity"
+          },
+          {
+            "type": "other-video",
+            "start": 20,
+            "end": 90
+          }
+        ],
+        "mainBuffered": [
+          [
+            10,
+            100
+          ]
+        ],
+        "otherBuffered": [
+          [
+            0,
+            20
+          ],
+          [
+            90,
+            100
+          ]
+        ],
+        "events": [
+          "updatestart",
+          "update",
+          "updateend"
+        ],
+        "protectionReleased": true
+      }
+    },
+    {
+      "id": "guard_preserves_invalid_state_and_extension_replacement",
+      "category": "mse_guard",
+      "passed": true,
+      "observed": {
+        "nativeCalls": [
+          {
+            "type": "main-video",
+            "start": 20,
+            "end": 25
+          }
+        ],
+        "extensionCalls": [
+          [
+            20,
+            25
+          ]
+        ],
+        "faults": [
+          "播放器的媒体删除调用失败，缓冲保护已解除。",
+          "其他扩展已修改媒体删除接口，缓冲保护已解除。"
+        ],
+        "guardReleased": true
+      }
+    },
+    {
+      "id": "guard_releases_on_track_changes_and_preserves_own_replacements",
+      "category": "mse_guard",
+      "passed": true,
+      "observed": {
+        "faults": [
+          {
+            "message": "播放器的媒体轨道已改变，缓冲保护已解除。",
+            "unsafe": true
+          }
+        ],
+        "replacementPreserved": true,
+        "mediaSourceListeners": 0,
+        "videoListeners": 0
+      }
+    },
+    {
+      "id": "precise_range_logic_and_single_snapshot",
+      "category": "range_logic",
+      "passed": true,
+      "observed": {
+        "tailGap": {
+          "start": 99.5,
+          "end": 100
+        },
+        "internalGap": {
+          "start": 40,
+          "end": 40.2
+        },
+        "bufferedReads": 1
+      }
+    },
+    {
+      "id": "initial_empty_buffer_waits_for_data",
+      "category": "waiting",
+      "passed": true,
+      "observed": {
+        "time": 10,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            100
+          ]
+        ],
+        "seeks": [
+          10
+        ],
+        "notices": [
+          "正在等待当前位置的数据。再次按B可取消。",
+          "正在恢复原播放位置和播放状态，请稍候。",
+          "剩余视频已连续缓冲到结尾，已恢复原播放位置和播放状态。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "buffered_target_does_not_hide_gap",
+      "category": "waiting",
+      "passed": true,
+      "observed": {
+        "time": 0,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            0,
+            100
+          ]
+        ],
+        "seeks": [
+          10.5,
+          0
+        ],
+        "notices": [
+          "正在缓冲剩余部分：10%，目标位置0:10。再次按B可取消。",
+          "剩余部分已缓冲39%，正在加载0:10附近的数据。再次按B可取消。",
+          "正在恢复原播放位置和播放状态，请稍候。",
+          "剩余视频已连续缓冲到结尾，已恢复原播放位置和播放状态。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 4751
+          }
+        ]
+      }
+    },
+    {
+      "id": "stall_restores_once_without_repeated_seek_loop",
+      "category": "waiting",
+      "passed": true,
+      "observed": {
+        "time": 10,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            30
+          ]
+        ],
+        "seeks": [
+          30.5,
+          10
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲22%，正在加载0:30附近的数据。再次按B可取消。",
+          "正在恢复原播放位置和播放状态，请稍候。",
+          "缓冲未完成：连续缓冲长时间没有进展，网络、播放器或缓存容量可能限制了加载。已恢复原播放位置和播放状态。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 4751
+          }
+        ]
+      }
+    },
+    {
+      "id": "near_tail_internal_gap_seeks_inside_actual_gap",
+      "category": "range_logic",
+      "passed": true,
+      "observed": {
+        "time": 10,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            100
+          ]
+        ],
+        "seeks": [
+          99.97,
+          10
+        ],
+        "notices": [
+          "正在缓冲剩余部分：99%，目标位置1:39。再次按B可取消。",
+          "剩余部分已缓冲99%，正在加载1:39附近的数据。再次按B可取消。",
+          "正在恢复原播放位置和播放状态，请稍候。",
+          "剩余视频已连续缓冲到结尾，已恢复原播放位置和播放状态。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 4752
+          }
+        ]
+      }
+    },
+    {
+      "id": "tiny_continuous_growth_waits_until_quiet_then_advances",
+      "category": "efficiency",
+      "passed": true,
+      "observed": {
+        "time": 10,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            100
+          ]
+        ],
+        "seeks": [
+          30.5,
+          30.515,
+          10
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲22%，正在加载0:30附近的数据。再次按B可取消。",
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲99%，正在加载0:30附近的数据。再次按B可取消。",
+          "正在恢复原播放位置和播放状态，请稍候。",
+          "剩余视频已连续缓冲到结尾，已恢复原播放位置和播放状态。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 4752
+          }
+        ],
+        "elapsedMilliseconds": 3250
+      }
+    },
+    {
+      "id": "ongoing_download_avoids_repeated_seeking",
+      "category": "efficiency",
+      "passed": true,
+      "observed": {
+        "time": 10,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            100
+          ]
+        ],
+        "seeks": [
+          30.5,
+          10
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲22%，正在加载0:30附近的数据。再次按B可取消。",
+          "正在恢复原播放位置和播放状态，请稍候。",
+          "剩余视频已连续缓冲到结尾，已恢复原播放位置和播放状态。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 4751
+          }
+        ]
+      }
+    },
+    {
+      "id": "restore_seek_failure_is_not_success",
+      "category": "restore",
+      "passed": true,
+      "observed": {
+        "time": 30.5,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            100
+          ]
+        ],
+        "seeks": [
+          30.5
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲99%，正在加载0:30附近的数据。再次按B可取消。",
+          "正在恢复原播放位置和播放状态，请稍候。",
+          "剩余部分已缓冲。Simulated seek assignment failure"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 4751
+          }
+        ]
+      }
+    },
+    {
+      "id": "buffer_eviction_during_restore_is_not_success",
+      "category": "restore",
+      "passed": true,
+      "observed": {
+        "time": 10,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            20
+          ]
+        ],
+        "seeks": [
+          30.5,
+          10
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲99%，正在加载0:30附近的数据。再次按B可取消。",
+          "正在恢复原播放位置和播放状态，请稍候。",
+          "缓冲未完成：恢复播放后缓冲范围已改变，剩余数据没有连续覆盖到结尾。已恢复原播放位置和播放状态。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 4752
+          }
+        ]
+      }
+    },
+    {
+      "id": "lock_kept_until_play_restoration_finishes",
+      "category": "lifecycle",
+      "passed": true,
+      "observed": {
+        "time": 10,
+        "paused": false,
+        "rate": 1.5,
+        "buffered": [
+          [
+            10,
+            100
+          ]
+        ],
+        "seeks": [
+          30.5,
+          10
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲99%，正在加载0:30附近的数据。再次按B可取消。",
+          "正在恢复原播放位置和播放状态，请稍候。",
+          "剩余视频已连续缓冲到结尾，已恢复原播放位置和播放状态。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "play_restoration_timeout_releases_resources",
+      "category": "restore",
+      "passed": true,
+      "observed": {
+        "time": 10,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            100
+          ]
+        ],
+        "seeks": [
+          30.5,
+          10
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲99%，正在加载0:30附近的数据。再次按B可取消。",
+          "正在恢复原播放位置和播放状态，请稍候。",
+          "剩余部分已缓冲。自动恢复播放超时，请手动按播放键。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 4752
+          }
+        ]
+      }
+    },
+    {
+      "id": "b_key_during_restoration_does_not_unlock_or_restart",
+      "category": "hotkey",
+      "passed": true,
+      "observed": {
+        "time": 10,
+        "paused": false,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            100
+          ]
+        ],
+        "seeks": [
+          30.5,
+          10
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲99%，正在加载0:30附近的数据。再次按B可取消。",
+          "正在恢复原播放位置和播放状态，请稍候。",
+          "正在恢复播放状态，请稍候。",
+          "剩余视频已连续缓冲到结尾，已恢复原播放位置和播放状态。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "manual_user_seek_takes_over_without_old_position_restore",
+      "category": "user_control",
+      "passed": true,
+      "observed": {
+        "time": 50,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            30
+          ]
+        ],
+        "seeks": [
+          30.5,
+          50
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲22%，正在加载0:30附近的数据。再次按B可取消。",
+          "已停止缓冲，保留当前播放位置。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 1
+          },
+          {
+            "interval": 0,
+            "delay": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "user_takeover_during_restore_immediately_releases_wait",
+      "category": "user_control",
+      "passed": true,
+      "observed": {
+        "time": 10,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            100
+          ]
+        ],
+        "seeks": [
+          30.5,
+          10
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲99%，正在加载0:30附近的数据。再次按B可取消。",
+          "正在恢复原播放位置和播放状态，请稍候。",
+          "已停止缓冲，由你继续控制播放。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 5000
+          }
+        ],
+        "takeoverMilliseconds": 0
+      }
+    },
+    {
+      "id": "user_seek_during_restore_keeps_manual_position",
+      "category": "user_control",
+      "passed": true,
+      "observed": {
+        "time": 50,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            100
+          ]
+        ],
+        "seeks": [
+          30.5,
+          10,
+          50
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲99%，正在加载0:30附近的数据。再次按B可取消。",
+          "正在恢复原播放位置和播放状态，请稍候。",
+          "已停止缓冲，保留当前播放位置。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 350
+          },
+          {
+            "interval": 0,
+            "delay": 500
+          },
+          {
+            "interval": 0,
+            "delay": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "user_rate_change_during_restore_keeps_manual_rate",
+      "category": "user_control",
+      "passed": true,
+      "observed": {
+        "time": 10,
+        "paused": true,
+        "rate": 2,
+        "buffered": [
+          [
+            10,
+            100
+          ]
+        ],
+        "seeks": [
+          30.5,
+          10
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲99%，正在加载0:30附近的数据。再次按B可取消。",
+          "正在恢复原播放位置和播放状态，请稍候。",
+          "播放速度已改变，已停止缓冲。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "final_buffer_read_failure_still_releases_lock_and_resources",
+      "category": "cleanup",
+      "passed": true,
+      "observed": {
+        "time": 10,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            100
+          ]
+        ],
+        "seeks": [
+          30.5,
+          10
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲99%，正在加载0:30附近的数据。再次按B可取消。",
+          "正在恢复原播放位置和播放状态，请稍候。",
+          "缓冲未完成：无法确认最终缓冲范围：Simulated buffered snapshot failure已恢复原播放位置和播放状态。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 4752
+          }
+        ],
+        "rejection": null
+      }
+    },
+    {
+      "id": "automatic_unpause_is_contained_during_buffering",
+      "category": "playback_control",
+      "passed": true,
+      "observed": {
+        "time": 10,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            30
+          ]
+        ],
+        "seeks": [
+          30.5,
+          10
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲22%，正在加载0:30附近的数据。再次按B可取消。",
+          "正在停止缓冲并恢复原播放位置。",
+          "正在恢复原播放位置和播放状态，请稍候。",
+          "已取消缓冲。已恢复原播放位置和播放状态。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 4751
+          }
+        ]
+      }
+    },
+    {
+      "id": "manual_pointerdown_ytp-large-play-button_takes_over",
+      "category": "user_control",
+      "passed": true,
+      "observed": {
+        "time": 30.5,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            30
+          ]
+        ],
+        "seeks": [
+          30.5
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲22%，正在加载0:30附近的数据。再次按B可取消。",
+          "已停止缓冲，由你继续控制播放。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "manual_keydown_ytp-play-button_takes_over",
+      "category": "user_control",
+      "passed": true,
+      "observed": {
+        "time": 30.5,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            30
+          ]
+        ],
+        "seeks": [
+          30.5
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲22%，正在加载0:30附近的数据。再次按B可取消。",
+          "已停止缓冲，由你继续控制播放。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "native_remove_sourceopen_track_rebuild_stops_safely",
+      "category": "mse_guard",
+      "passed": true,
+      "observed": {
+        "time": 30.5,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            30
+          ]
+        ],
+        "seeks": [
+          30.5
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲22%，正在加载0:30附近的数据。再次按B可取消。",
+          "视频、画质或媒体源已变化，旧缓冲任务已停止。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 4900
+          }
+        ],
+        "nativeCalls": [
+          {
+            "type": "main-video",
+            "start": 100,
+            "end": "Infinity"
+          }
+        ],
+        "sourceBufferCount": 2
+      }
+    },
+    {
+      "id": "restore_status_throw_still_releases_lock_and_resources",
+      "category": "cleanup",
+      "passed": true,
+      "observed": {
+        "time": 30.5,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            100
+          ]
+        ],
+        "seeks": [
+          30.5
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲99%，正在加载0:30附近的数据。再次按B可取消。",
+          "剩余部分已缓冲。未能确认播放恢复：Simulated status lookup failure"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 4751
+          }
+        ],
+        "rejection": null
+      }
+    },
+    {
+      "id": "media_change_source_url_stops_without_old_restore",
+      "category": "run_identity",
+      "passed": true,
+      "observed": {
+        "time": 30.5,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            30
+          ]
+        ],
+        "seeks": [
+          30.5
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲22%，正在加载0:30附近的数据。再次按B可取消。",
+          "视频、画质或媒体源已变化，旧缓冲任务已停止。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "media_change_source_object_stops_without_old_restore",
+      "category": "run_identity",
+      "passed": true,
+      "observed": {
+        "time": 30.5,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            30
+          ]
+        ],
+        "seeks": [
+          30.5
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲22%，正在加载0:30附近的数据。再次按B可取消。",
+          "视频、画质或媒体源已变化，旧缓冲任务已停止。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "media_change_duration_stops_without_old_restore",
+      "category": "run_identity",
+      "passed": true,
+      "observed": {
+        "time": 30.5,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            30
+          ]
+        ],
+        "seeks": [
+          30.5
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲22%，正在加载0:30附近的数据。再次按B可取消。",
+          "视频、画质或媒体源已变化，旧缓冲任务已停止。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "media_change_advertisement_stops_without_old_restore",
+      "category": "run_identity",
+      "passed": true,
+      "observed": {
+        "time": 30.5,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            30
+          ]
+        ],
+        "seeks": [
+          30.5
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲22%，正在加载0:30附近的数据。再次按B可取消。",
+          "视频、画质或媒体源已变化，旧缓冲任务已停止。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "media_change_page_identity_stops_without_old_restore",
+      "category": "run_identity",
+      "passed": true,
+      "observed": {
+        "time": 30.5,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            30
+          ]
+        ],
+        "seeks": [
+          30.5
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲22%，正在加载0:30附近的数据。再次按B可取消。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": []
+      }
+    },
+    {
+      "id": "media_change_quality_stops_without_old_restore",
+      "category": "run_identity",
+      "passed": true,
+      "observed": {
+        "time": 30.5,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            30
+          ]
+        ],
+        "seeks": [
+          30.5
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲22%，正在加载0:30附近的数据。再次按B可取消。",
+          "视频、画质或媒体源已变化，旧缓冲任务已停止。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "media_change_track_generation_stops_without_old_restore",
+      "category": "run_identity",
+      "passed": true,
+      "observed": {
+        "time": 30.5,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            30
+          ]
+        ],
+        "seeks": [
+          30.5
+        ],
+        "notices": [
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲22%，正在加载0:30附近的数据。再次按B可取消。",
+          "视频、画质或媒体源已变化，旧缓冲任务已停止。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "b_key_cancel_immediately_wakes_wait",
+      "category": "hotkey",
+      "passed": true,
+      "observed": {
+        "time": 10,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            30
+          ]
+        ],
+        "seeks": [
+          30.5,
+          10
+        ],
+        "notices": [
+          "已收到B键，正在检查播放器和缓冲区。",
+          "正在缓冲剩余部分：22%，目标位置0:30。再次按B可取消。",
+          "剩余部分已缓冲22%，正在加载0:30附近的数据。再次按B可取消。",
+          "正在停止缓冲并恢复原播放位置。",
+          "正在恢复原播放位置和播放状态，请稍候。",
+          "已取消缓冲。已恢复原播放位置和播放状态。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 4951
+          }
+        ],
+        "cancellationMilliseconds": 50
+      }
+    },
+    {
+      "id": "editable_repeat_composition_and_modifier_keys_ignored",
+      "category": "hotkey",
+      "passed": true,
+      "observed": {
+        "activeRun": false,
+        "noticeCount": 0
+      }
+    },
+    {
+      "id": "legacy_loaded_marker_prevents_competing_b_handlers",
+      "category": "compatibility",
+      "passed": true,
+      "observed": {
+        "time": 10,
+        "paused": true,
+        "rate": 1,
+        "buffered": [
+          [
+            10,
+            30
+          ]
+        ],
+        "seeks": [],
+        "notices": [
+          "原版B键脚本仍在运行。请停用原版并刷新后使用预览版。"
+        ],
+        "activeRun": false,
+        "videoListeners": 0,
+        "timers": [
+          {
+            "interval": 0,
+            "delay": 5000
+          }
+        ],
+        "prevented": 0,
+        "stopped": 0
+      }
+    },
+    {
+      "id": "fullscreen_notice_uses_visible_parent",
+      "category": "status",
+      "passed": true,
+      "observed": {
+        "statusParents": [
+          "PLAYER",
+          "HTML"
+        ],
+        "finalText": "Normal status"
+      }
+    }
+  ]
+}

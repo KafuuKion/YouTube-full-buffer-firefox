@@ -60,7 +60,17 @@ function page(options = {}) {
       this.isContentEditable = false; this.attrs = new Map();
       this.classList = { contains: name => this.classes?.has(name) || false };
     }
-    closest() { return this.editable ? this : null; }
+    closest(selector) {
+      for (let node = this; node; node = node.parentNode) {
+        if (node.editable && /input|textarea|select|textbox/.test(selector)) return node;
+        for (const part of selector.split(',').map(value => value.trim())) {
+          if (/^[A-Za-z]+$/.test(part) && node.tagName === part.toUpperCase()) return node;
+          if (part.startsWith('.') && node.classes?.has(part.slice(1))) return node;
+          if (part === '[role="textbox"]' && node.getAttribute?.('role') === 'textbox') return node;
+        }
+      }
+      return null;
+    }
     setAttribute(name, value) { this.attrs.set(name, value); }
     getAttribute(name) { return this.attrs.get(name) ?? null; }
     appendChild(node) {
@@ -84,6 +94,7 @@ function page(options = {}) {
       if (!this.connected || this.updating) throw new Error('InvalidStateError');
       if (Number.isNaN(start) || Number.isNaN(end) || start < 0 || start > this.owner.duration || end <= start) throw new TypeError('Invalid remove range');
       state.nativeRemoves.push({ type: this.type, start, end: Number.isFinite(end) ? end : 'Infinity' });
+      if (this.owner.readyState === 'ended') { this.owner.readyState = 'open'; schedule(() => this.owner.dispatchEvent({ type: 'sourceopen' }), 0); }
       this.updating = true;
       schedule(() => this.dispatchEvent({ type: 'updatestart' }), 0);
       schedule(() => {
@@ -144,7 +155,11 @@ function page(options = {}) {
       options.onSeek?.(value, state, video, schedule);
       schedule(() => { state.seeking = false; this.dispatchEvent({ type: 'seeked' }); }, options.seekDelay ?? 1);
     }
-    get buffered() { state.bufferedReads++; return snapshot(state.ranges); }
+    get buffered() {
+      state.bufferedReads++;
+      if (options.bufferedThrows?.(state)) throw new Error('Simulated buffered snapshot failure');
+      return snapshot(state.ranges);
+    }
     pause() { state.pauseCalls++; const changed = !state.paused; state.paused = true; if (changed) this.dispatchEvent({ type: 'pause' }); }
     play() {
       state.playCalls++;
@@ -181,6 +196,8 @@ function page(options = {}) {
   state.source = win.URL.createObjectURL(mediaSource);
   const mainBuffer = mediaSource.addSourceBuffer('main-video');
   mainBuffer.ranges = state.ranges.map(r => [...r]);
+  state.windowListenerBaseline = win.listenerCount();
+  state.documentListenerBaseline = doc.listenerCount();
   async function advance(milliseconds) {
     const end = state.clock + milliseconds; let iterations = 0;
     await flush();
@@ -224,10 +241,30 @@ function noRunResources(p, baseline) {
   assert.equal(p.api.getRun(), null, 'Run lock must be released after final restoration');
   assert.equal(p.video.listenerCount(), baseline, 'Run listeners must be removed');
   assert.equal([...p.state.timers.values()].filter(timer => timer.interval).length, 0, 'Run poll timers must be removed');
+  assert.equal(p.win.listenerCount(), p.state.windowListenerBaseline, 'Run-owned window listeners must be removed');
+  assert.equal(p.doc.listenerCount(), p.state.documentListenerBaseline, 'Run-owned document listeners must be removed');
+  assert.equal(p.mediaSource.listenerCount(), 0, 'MediaSource protection listeners must be removed');
+  assert.equal(p.mediaSource.sourceBuffers.listenerCount(), 0, 'SourceBufferList protection listeners must be removed');
+  assert.equal(Object.hasOwn(p.mainBuffer, 'remove'), false, 'Own removal guard must be removed');
 }
 function successNotice(p) { return p.state.notices.at(-1)?.includes('连续缓冲到结尾'); }
 
 async function main() {
+  await check('complete_buffer_fast_path_does_not_move_or_pause', 'fast_path', async () => {
+    const p = page({ paused: false, rate: 1.5, ranges: [[10, 100]] }); const baseline = p.video.listenerCount();
+    await p.settle(p.api.bufferRemaining(p.video)); noRunResources(p, baseline);
+    assert.deepEqual(p.state.seeks, []); assert.equal(p.state.pauseCalls, 0); assert.equal(p.state.playCalls, 0);
+    assert.equal(p.video.currentTime, 10); assert.equal(p.video.paused, false); assert.equal(p.video.playbackRate, 1.5);
+    assert.ok(successNotice(p)); return p.observed();
+  });
+  await check('untracked_existing_source_fails_without_player_changes', 'source_ownership', async () => {
+    const p = page({ paused: false, rate: 1.5 }); const baseline = p.video.listenerCount(); p.video.currentSrc = 'blob:preexisting-untracked';
+    await p.settle(p.api.bufferRemaining(p.video)); noRunResources(p, baseline);
+    assert.deepEqual(p.state.seeks, []); assert.equal(p.state.pauseCalls, 0); assert.equal(p.state.playCalls, 0);
+    assert.equal(p.video.currentTime, 10); assert.equal(p.video.paused, false); assert.equal(p.video.playbackRate, 1.5);
+    assert.ok(!successNotice(p)); assert.ok(p.state.notices.at(-1).includes('无法识别'));
+    return p.observed();
+  });
   await check('scoped_guard_keeps_native_completion_events', 'mse_guard', async () => {
     const p = page({ ranges: [[10, 100]] }); const baseline = p.video.listenerCount();
     const otherSource = new p.win.MediaSource(); const otherBuffer = otherSource.addSourceBuffer('other-video'); otherBuffer.ranges = [[0, 100]];
@@ -274,6 +311,7 @@ async function main() {
     assert.notEqual(p.api.findFirstGap([[10, 99.5]], 10, 100), null, 'Half-second tail remains missing');
     assert.equal(p.api.findFirstGap([[10, 99.96]], 10, 100), null, 'Only configured tail tolerance is accepted');
     assert.notEqual(p.api.findFirstGap([[0, 40], [40.2, 100]], 0, 100), null, 'Internal 0.2-second gap must not be ignored');
+    assert.notEqual(p.api.findFirstGap([[0, 99.96], [99.98, 100]], 0, 100), null, 'Internal 20ms near-tail gap must not be mistaken for tail tolerance');
     assert.equal(p.api.getContiguousBufferedEnd([[0, 0.2]], 0), 0.2, 'Short initial seed remains usable');
     p.state.bufferedReads = 0; p.api.readRanges(p.video); assert.equal(p.state.bufferedReads, 1);
     return { tailGap: p.api.findFirstGap([[10, 99.5]], 10, 100), internalGap: p.api.findFirstGap([[0, 40], [40.2, 100]], 0, 100), bufferedReads: p.state.bufferedReads };
@@ -297,6 +335,31 @@ async function main() {
     assert.ok(p.api.getRun(), 'Task must continue while contiguous gap has not closed');
     await p.settle(run); noRunResources(p, baseline); assert.ok(successNotice(p));
     return p.observed();
+  });
+  await check('stall_restores_once_without_repeated_seek_loop', 'waiting', async () => {
+    const p = page(); const baseline = p.video.listenerCount(); await p.settle(p.api.bufferRemaining(p.video), 70000);
+    noRunResources(p, baseline); assert.ok(!successNotice(p)); assert.equal(p.video.currentTime, 10);
+    assert.deepEqual(p.state.seeks, [30.5, 10]); return p.observed();
+  });
+  await check('near_tail_internal_gap_seeks_inside_actual_gap', 'range_logic', async () => {
+    const p = page({ ranges: [[10, 99.96], [99.98, 100]], onSeek(target, state) { if (target > 99.96 && target < 99.98) state.ranges = [[10, 100]]; } });
+    const baseline = p.video.listenerCount(); await p.settle(p.api.bufferRemaining(p.video), 70000); noRunResources(p, baseline);
+    assert.ok(successNotice(p), 'Seek must enter the internal near-tail gap to load its missing data');
+    assert.ok(p.state.seeks.some(time => time > 99.96 && time < 99.98)); return p.observed();
+  });
+  await check('tiny_continuous_growth_waits_until_quiet_then_advances', 'efficiency', async () => {
+    let forwards = 0;
+    const p = page({ onSeek(target, state, video, schedule) {
+      if (target <= 10) return;
+      forwards++;
+      if (forwards === 1) {
+        for (const [delay, edge] of [[0, 30.005], [500, 30.01], [1000, 30.015]]) schedule(() => { state.ranges = [[10, edge]]; video.dispatchEvent({ type: 'progress' }); }, delay);
+      } else state.ranges = [[10, 100]];
+    } });
+    const baseline = p.video.listenerCount(); const start = p.state.clock; const run = p.api.bufferRemaining(p.video);
+    await p.advance(2000); assert.equal(forwards, 1, 'Data still arriving in tiny increments should not cause another seek');
+    await p.settle(run, 10000); noRunResources(p, baseline); assert.equal(forwards, 2); assert.ok(successNotice(p));
+    return { ...p.observed(), elapsedMilliseconds: p.state.clock - start };
   });
   await check('ongoing_download_avoids_repeated_seeking', 'efficiency', async () => {
     const p = page({ ranges: [[10, 30]] }); const baseline = p.video.listenerCount();
@@ -336,14 +399,86 @@ async function main() {
     assert.ok(!successNotice(p)); assert.ok(p.video.paused);
     return p.observed();
   });
+  await check('b_key_during_restoration_does_not_unlock_or_restart', 'hotkey', async () => {
+    let finishPlay;
+    const p = page({ paused: false, onSeek(target, state) { if (target > 10) state.ranges = [[10, 100]]; }, play(state) { return new Promise(resolve => { finishPlay = () => { state.paused = false; resolve(); }; }); } });
+    const baseline = p.video.listenerCount(); const run = p.api.bufferRemaining(p.video); await p.advance(100);
+    assert.equal(typeof finishPlay, 'function'); const originalRun = p.api.getRun(); const seeksBefore = p.state.seeks.length;
+    p.key(); assert.equal(p.api.getRun(), originalRun); assert.equal(p.state.seeks.length, seeksBefore);
+    assert.ok(p.state.notices.at(-1).includes('恢复'));
+    finishPlay(); await p.settle(run); noRunResources(p, baseline); assert.ok(successNotice(p)); return p.observed();
+  });
+  await check('manual_user_seek_takes_over_without_old_position_restore', 'user_control', async () => {
+    const p = page(); const baseline = p.video.listenerCount(); const run = p.api.bufferRemaining(p.video); await p.advance(100);
+    assert.ok(p.api.getRun()); p.video.currentTime = 50; const userSeekCount = p.state.seeks.length;
+    await p.settle(run, 1000); noRunResources(p, baseline); assert.equal(p.state.seeks.length, userSeekCount);
+    assert.equal(p.video.currentTime, 50); assert.ok(!successNotice(p)); return p.observed();
+  });
+  await check('user_takeover_during_restore_immediately_releases_wait', 'user_control', async () => {
+    const p = page({ paused: false, onSeek(target, state) { if (target > 10) state.ranges = [[10, 100]]; }, play() { return new Promise(() => {}); } });
+    const baseline = p.video.listenerCount(); const run = p.api.bufferRemaining(p.video); await p.advance(100);
+    assert.equal(p.api.getRun()?.phase, 'restoring'); const start = p.state.clock;
+    p.win.dispatchEvent({ type: 'keydown', code: 'Space', isTrusted: true, target: p.doc.body, composedPath: () => [p.doc.body, p.doc] });
+    await p.settle(run, 100); noRunResources(p, baseline);
+    assert.ok(!successNotice(p)); return { ...p.observed(), takeoverMilliseconds: p.state.clock - start };
+  });
+  await check('user_seek_during_restore_keeps_manual_position', 'user_control', async () => {
+    const p = page({ seekDelay: 500, onSeek(target, state) { if (target > 10) state.ranges = [[10, 100]]; } });
+    const baseline = p.video.listenerCount(); const run = p.api.bufferRemaining(p.video); await p.advance(650);
+    assert.equal(p.api.getRun()?.phase, 'restoring'); assert.equal(p.video.seeking, true);
+    p.video.currentTime = 50; const manualSeekCount = p.state.seeks.length;
+    await p.settle(run, 100); noRunResources(p, baseline);
+    assert.equal(p.video.currentTime, 50); assert.equal(p.state.seeks.length, manualSeekCount); assert.ok(!successNotice(p)); return p.observed();
+  });
+  await check('user_rate_change_during_restore_keeps_manual_rate', 'user_control', async () => {
+    const p = page({ paused: false, onSeek(target, state) { if (target > 10) state.ranges = [[10, 100]]; }, play() { return new Promise(() => {}); } });
+    const baseline = p.video.listenerCount(); const run = p.api.bufferRemaining(p.video); await p.advance(100);
+    assert.equal(p.api.getRun()?.phase, 'restoring'); p.video.playbackRate = 2;
+    await p.settle(run, 100); noRunResources(p, baseline);
+    assert.equal(p.video.playbackRate, 2); assert.ok(!successNotice(p)); return p.observed();
+  });
+  await check('final_buffer_read_failure_still_releases_lock_and_resources', 'cleanup', async () => {
+    const p = page({ onSeek(target, state) { if (target > 10) state.ranges = [[10, 100]]; else state.bufferedThrows = true; }, bufferedThrows: state => state.bufferedThrows });
+    const baseline = p.video.listenerCount(); let rejection = null;
+    try { await p.settle(p.api.bufferRemaining(p.video)); } catch (error) { rejection = error.message; }
+    noRunResources(p, baseline); assert.ok(!successNotice(p)); return { ...p.observed(), rejection };
+  });
+  await check('automatic_unpause_is_contained_during_buffering', 'playback_control', async () => {
+    const p = page(); const baseline = p.video.listenerCount(); const run = p.api.bufferRemaining(p.video); await p.advance(100);
+    await p.video.play(); assert.equal(p.video.paused, true, 'Automatic player play event must pause the buffering scanner again');
+    p.key(); await p.settle(run, 1000); noRunResources(p, baseline); assert.ok(!successNotice(p)); return p.observed();
+  });
+  for (const [type, classes, code] of [['pointerdown', ['ytp-large-play-button'], undefined], ['keydown', ['ytp-play-button'], 'Enter']]) await check(`manual_${type}_${classes[0]}_takes_over`, 'user_control', async () => {
+    const p = page(); const baseline = p.video.listenerCount(); const button = new p.win.Element('button'); button.classes = new Set(classes); p.player.appendChild(button);
+    const run = p.api.bufferRemaining(p.video); await p.advance(100); const seeksBefore = p.state.seeks.length;
+    p.win.dispatchEvent({ type, code, isTrusted: true, target: button, composedPath: () => [button, p.player, p.doc] });
+    await p.settle(run, 100); noRunResources(p, baseline); assert.equal(p.state.seeks.length, seeksBefore); assert.ok(!successNotice(p)); return p.observed();
+  });
+  await check('native_remove_sourceopen_track_rebuild_stops_safely', 'mse_guard', async () => {
+    const p = page(); const baseline = p.video.listenerCount(); const run = p.api.bufferRemaining(p.video); await p.advance(100);
+    p.mediaSource.readyState = 'ended'; const rebuild = () => p.mediaSource.addSourceBuffer('rebuilt-audio');
+    p.mediaSource.addEventListener('sourceopen', rebuild, { once: true }); const seeksBefore = p.state.seeks.length;
+    p.mainBuffer.remove(0, 10); await p.settle(run, 100); noRunResources(p, baseline);
+    assert.equal(p.state.seeks.length, seeksBefore); assert.ok(!successNotice(p)); return { ...p.observed(), nativeCalls: p.state.nativeRemoves, sourceBufferCount: p.mediaSource.sourceBuffers.length };
+  });
+  await check('restore_status_throw_still_releases_lock_and_resources', 'cleanup', async () => {
+    const p = page({ onSeek(target, state) { if (target > 10) state.ranges = [[10, 100]]; } }); const baseline = p.video.listenerCount();
+    const getter = p.doc.getElementById; let threw = false;
+    p.doc.getElementById = id => { if (!threw && p.api.getRun()?.phase === 'restoring') { threw = true; throw new Error('Simulated status lookup failure'); } return getter(id); };
+    let rejection = null; try { await p.settle(p.api.bufferRemaining(p.video)); } catch (error) { rejection = error.message; }
+    assert.equal(threw, true); noRunResources(p, baseline); assert.ok(!successNotice(p)); return { ...p.observed(), rejection };
+  });
   for (const [id, mutate] of [
     ['source_url', p => { p.video.currentSrc = 'blob:other'; }],
     ['source_object', p => { p.video.srcObject = {}; }],
     ['duration', p => { p.state.duration = 30; }],
     ['advertisement', p => { p.state.ad = true; }],
     ['page_identity', p => { p.win.location.href = 'https://www.youtube.com/watch?v=other-video'; }],
+    ['quality', p => { p.player.getPlaybackQuality = () => 'hd720'; }],
+    ['track_generation', p => { p.mediaSource.addSourceBuffer('new-audio'); }],
   ]) await check(`media_change_${id}_stops_without_old_restore`, 'run_identity', async () => {
-    const p = page(); const baseline = p.video.listenerCount(); const run = p.api.bufferRemaining(p.video); await p.advance(2500);
+    const p = page(); if (id === 'quality') p.player.getPlaybackQuality = () => 'hd1080';
+    const baseline = p.video.listenerCount(); const run = p.api.bufferRemaining(p.video); await p.advance(2500);
     assert.ok(p.api.getRun()); const seeksBeforeChange = p.state.seeks.length; mutate(p); p.fire('durationchange');
     await p.settle(run); noRunResources(p, baseline); assert.equal(p.state.seeks.length, seeksBeforeChange, 'Changed media must not receive original-time restore seek'); assert.ok(!successNotice(p));
     return p.observed();
@@ -356,10 +491,16 @@ async function main() {
   });
   await check('editable_repeat_composition_and_modifier_keys_ignored', 'hotkey', async () => {
     const p = page(); const input = new p.win.Element('input'); input.editable = true;
-    for (const overrides of [{ target: input }, { repeat: true }, { isComposing: true }, { ctrlKey: true }, { altKey: true }, { metaKey: true }]) {
+    for (const overrides of [{ target: input }, { composedPath: () => [input, p.doc.body, p.doc] }, { repeat: true }, { isComposing: true }, { ctrlKey: true }, { altKey: true }, { metaKey: true }, { shiftKey: true }]) {
       const event = p.key(overrides); assert.equal(p.api.getRun(), null); assert.equal(event.prevented, 0);
     }
     return { activeRun: Boolean(p.api.getRun()), noticeCount: p.state.notices.length };
+  });
+  await check('legacy_loaded_marker_prevents_competing_b_handlers', 'compatibility', async () => {
+    const p = page(); p.win[Symbol.for('youtube-buffer-remaining.hotkey.v6')] = true; const event = p.key();
+    assert.equal(p.api.getRun(), null); assert.equal(event.prevented, 0); assert.equal(event.stopped, 0);
+    assert.deepEqual(p.state.seeks, []); assert.equal(p.state.pauseCalls, 0); assert.ok(p.state.notices.at(-1).includes('原版'));
+    return { ...p.observed(), prevented: event.prevented, stopped: event.stopped };
   });
   await check('fullscreen_notice_uses_visible_parent', 'status', async () => {
     const p = page({ fullscreen: true }); p.api.showStatus('Fullscreen status', true);

@@ -687,7 +687,7 @@
         if (edge === null) throw new Error('起点数据已被回收，无法保持连续缓冲。');
         const gap = findFirstGap(ranges, from, end);
         if (!gap) { completed = true; break; }
-        const target = Math.min(end - TAIL_TOLERANCE, gap.start + Math.min(0.5, (gap.end - gap.start) / 2));
+        const target = Math.min(end - GAP_EPSILON, gap.start + Math.min(0.5, (gap.end - gap.start) / 2));
         if (target <= lastTarget + GAP_EPSILON) throw new Error('下一个目标没有向前移动，已停止以避免重复跳转。');
         showStatus(`正在缓冲剩余部分：${bufferedPercent(ranges, from, end)}%，目标位置${formatTime(target)}。再次按B可取消。`, true);
         seekVideo(video, target, run);

@@ -1,6 +1,7 @@
 {
   "date": "2026-10-13",
   "method": "Node VM中的无依赖MSE行为模拟，未调用浏览器、下载媒体或测量真实取流",
+  "sourceSha256": "90b5c1b41e240543595a8bc20a140d170d93822cff4a4b021b32c8af55993f6f",
   "count": 34,
   "passed": 34,
   "results": [

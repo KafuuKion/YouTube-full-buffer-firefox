@@ -1,0 +1,16 @@
+{
+  "date": "2026-10-13",
+  "method": "Local hashes, source assembly, git baseline and previously executed lightweight simulation evidence; no browser or network.",
+  "branch": "improve-buffer-stability",
+  "baselineCommit": "090bd8a0c0c606d47ad4681041686b7e9f7d408f",
+  "stablePreserved": true,
+  "stableSha256": "db96cc6df0759a5feab0016ac548eb4037c758b8659b0bac5d8e6972cadb192a",
+  "candidateSha256": "4d2483e5c60fac132a3f06a6b0725589594ec672cda93cf6981b944ca746182d",
+  "candidateBytes": 36602,
+  "buildMatchesSources": true,
+  "previewChecksPassed": 38,
+  "trackerChecksPassed": 34,
+  "trackerSha256": "90b5c1b41e240543595a8bc20a140d170d93822cff4a4b021b32c8af55993f6f",
+  "browserAcceptance": false,
+  "candidateInstalled": false
+}

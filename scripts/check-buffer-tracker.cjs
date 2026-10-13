@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const source = fs.readFileSync(path.join(__dirname, '../src/buffer-tracker.js'), 'utf8');
 const results = [];
 
@@ -211,7 +212,7 @@ check('无法映射的已有blob来源明确拒绝', () => {
   const env = environment(); const p = env.player(); p.video.src = p.video.currentSrc = 'blob:untracked'; assert.equal(env.tracker.identify(p.video), null); assert.throws(() => env.tracker.protect(p.video, { isCurrent: () => true }));
 });
 
-const report = { date: '2026-10-13', method: 'Node VM中的无依赖MSE行为模拟，未调用浏览器、下载媒体或测量真实取流', count: results.length, passed: results.filter((item) => item.pass).length, results };
+const report = { date: '2026-10-13', method: 'Node VM中的无依赖MSE行为模拟，未调用浏览器、下载媒体或测量真实取流', sourceSha256: crypto.createHash('sha256').update(source).digest('hex'), count: results.length, passed: results.filter((item) => item.pass).length, results };
 fs.writeFileSync(path.join(__dirname, '../data/buffer-tracker-2026-10-13.json'), `${JSON.stringify(report, null, 2)}\n`);
 console.log(JSON.stringify({ count: report.count, passed: report.passed, failures: results.filter((item) => !item.pass) }, null, 2));
 process.exitCode = report.count === report.passed ? 0 : 1;

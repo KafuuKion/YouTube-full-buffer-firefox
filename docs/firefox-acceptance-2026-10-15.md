@@ -4,21 +4,27 @@
 
 ## 当前结果
 
-用户已授权安装和测试优化候选，并要求测试标签或播放器静音。已打开Tampermonkey安装页，页面显示YouTube Buffer Remaining Video Preview (B)、版本2.0.0-preview.1、document-start和raw sandbox。来源是仅本机可访问的候选文件服务，安装源与项目生成文件一致。
+Mac已由用户解锁，候选2.0.0-preview.1已安装并启用。通过Firefox控制台读取Tampermonkey编辑器源码，Web Crypto计算SHA256为`4d2483e5c60fac132a3f06a6b0725589594ec672cda93cf6981b944ca746182d`，36602字节，与本地生成文件一致。原版1.5.1保留安装并已停用；其他扩展保持原状态。
 
-点击安装时，Computer Use工具返回「The Mac is locked and automatic unlock could not unlock it. Ask the user to unlock the Mac manually before continuing.」之后只读复查仍返回相同结果。已请用户手动解锁。无法确认点击是否执行，不能据此记录为安装成功。
+测试标签在打开视频前已通过Firefox菜单静音，播放器原生muted也为true。视频为https://www.youtube.com/watch?v=-sPfcr7VhtM，原生时长1341.941秒，画质hd1080。页面候选加载标记为true，原版标记为false。
 
-本次尚未打开测试视频、按B、播放媒体或验证静音，也未检查已安装原版和候选的启用状态。不能据此宣称任何缓冲场景已通过Firefox验收。现用脚本和候选文件均未修改。
+真实B键取消场景通过：起点957.888931秒，暂停、1倍速，初始buffered为[930.001,1007.6]。真实B启动后向前定位1008.1、1030.34秒；再次B后仅一次恢复到957.888931秒，暂停和1倍速保持，提示「已取消缓冲。已恢复原播放位置和播放状态。」恢复seeked后再观察27.325秒未出现新定位。此时buffered为[930.001,1052.44]，媒体源未变化。
+
+完整剩余测试发现真实缺陷：从957.888931秒到1341.941秒，14次定位严格向前，约55.7秒后buffered已连续达到[930.001,1341.938167]。同一视频、媒体URL身份和hd1080画质未变化，原生durationchange将时长从1341.941修正为1341.938167秒。sourceMatches仅允许0.001秒差值，因-0.002833秒修正误判媒体变化，跳过恢复，当前位置停在1328.1秒。没有反复跳转，但完整完成与恢复验收未通过，正在实现有界兼容修复。
+
+[Media Source规范的End of stream步骤](https://w3c.github.io/media-source/#end-of-stream-algorithm)会按轨道缓冲末端更新时长，与本次观察相符；并未追踪YouTube内部调用，不能把具体调用路径写成已确认。
+
+真实页面按键需关闭开发者工具并将焦点放回网页；向控制台发送B不构成网页按键验收。
 
 ## 已留存的准备工作
 
-初始Firefox只有一个新标签页。为安装打开的本机脚本页和Tampermonkey安装相关页由本任务创建；安装页曾出现两个标签。恢复后先确认当前页再操作，避免重复安装。
+初始Firefox只有一个新标签页。为安装打开的本机脚本页和Tampermonkey安装相关页由本任务创建；安装页曾出现两个标签。已完成一次安装，取消重复安装页并关闭本机原始源码页；当前保留Tampermonkey编辑页和静音测试视频页。
 
-临时服务仅绑定127.0.0.1:8765，仅提供candidates目录，已通过中断执行关闭。服务日志确认候选文件请求成功，不代表Tampermonkey安装已完成。若安装页需要重新取得文件，先重新启动同一仅本机服务，安装结束后关闭。
+临时服务仅绑定127.0.0.1:8765，仅提供candidates目录，已通过中断执行关闭。服务日志确认候选文件请求成功，不代表Tampermonkey安装已完成。安装通过缓存页面完成；当前服务保持关闭。若后续需要更新候选，重启同一仅本机服务，更新结束后关闭。
 
 已准备[scripts/firefox-acceptance-probe.js](/Users/kion_ct/Documents/Dev/YouTube-full-buffer-firefox/scripts/firefox-acceptance-probe.js)，语法检查通过。此脚本仅用于测试页的被动观测，不修改播放器状态、不包装删除方法、不请求网络，不归档媒体URL或令牌。记录上限为80个媒体事件、60条状态文本和10个阶段标记。测试结束调用stop清理监听和观察器。
 
-## 恢复后按顺序执行
+## 验收顺序与待办
 
 1. 读取Firefox当前状态，确认已解锁及安装页是否仍在；完成安装并从Tampermonkey核对版本和源码哈希。
 2. 在Tampermonkey保留原版安装，测试时仅停用原版；候选开启，其他扩展保持原状态。核对两个页面标记，不能把加载标记当成完整缓冲成功。

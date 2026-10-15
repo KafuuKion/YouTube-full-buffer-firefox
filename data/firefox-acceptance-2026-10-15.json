@@ -1,18 +1,18 @@
 {
   "date": "2026-10-15",
-  "status": "waiting_for_manual_mac_unlock",
+  "status": "fixing_duration_correction",
   "candidateVersion": "2.0.0-preview.1",
   "candidateSha256": "4d2483e5c60fac132a3f06a6b0725589594ec672cda93cf6981b944ca746182d",
   "installationPageVerified": true,
-  "installationConfirmed": false,
-  "installedSourceVerified": false,
-  "legacyEnabledStateVerified": false,
-  "videoTestStarted": false,
-  "muteVerified": false,
+  "installationConfirmed": true,
+  "installedSourceVerified": true,
+  "legacyEnabledStateVerified": true,
+  "videoTestStarted": true,
+  "muteVerified": true,
   "browserAcceptance": false,
   "temporaryLocalServerStopped": true,
   "passiveProbeSyntaxChecked": true,
-  "passiveProbeInjected": false,
+  "passiveProbeInjected": true,
   "observations": [
     {
       "step": "candidate_install_page",
@@ -36,5 +36,182 @@
       "exitCode": 0
     }
   ],
-  "nextAction": "After the user manually unlocks the Mac, refresh Firefox state and confirm installation before disabling only the legacy script and creating a muted video test tab."
+  "nextAction": "Install bounded duration correction fix as preview.2 and repeat non-fast-path completion acceptance.",
+  "installedSource": {
+    "bytes": 36602,
+    "sha256": "4d2483e5c60fac132a3f06a6b0725589594ec672cda93cf6981b944ca746182d",
+    "source": "Firefox console, Tampermonkey CodeMirror source read and Web Crypto SHA256"
+  },
+  "installedScripts": {
+    "legacyVersion": "1.5.1",
+    "legacyEnabled": false,
+    "previewVersion": "2.0.0-preview.1",
+    "previewEnabled": true,
+    "otherExtensionsChanged": false
+  },
+  "testVideo": {
+    "url": "https://www.youtube.com/watch?v=-sPfcr7VhtM",
+    "duration": 1341.941,
+    "quality": "hd1080",
+    "tabMutedBeforeNavigation": true,
+    "videoMuted": true
+  },
+  "cancelTest": {
+    "before": {
+      "time": 957.888931,
+      "paused": true,
+      "rate": 1,
+      "buffered": [
+        [
+          930.001,
+          1007.6
+        ]
+      ]
+    },
+    "physicalBCount": 2,
+    "seekingTimes": [
+      1008.1,
+      1030.34,
+      957.888931
+    ],
+    "after": {
+      "probeMs": 112294,
+      "time": 957.888931,
+      "paused": true,
+      "seeking": false,
+      "rate": 1,
+      "muted": true,
+      "buffered": [
+        [
+          930.001,
+          1052.44
+        ]
+      ],
+      "sameSource": true
+    },
+    "completionNotice": "已取消缓冲。已恢复原播放位置和播放状态。",
+    "noFurtherSeekForMs": 27325,
+    "passed": true
+  },
+  "failedCompletionTest": {
+    "version": "2.0.0-preview.1",
+    "before": {
+      "probeMs": 127910,
+      "time": 957.888931,
+      "duration": 1341.941,
+      "paused": true,
+      "rate": 1,
+      "muted": true,
+      "quality": "hd1080",
+      "buffered": [
+        [
+          930.001,
+          1052.44
+        ]
+      ]
+    },
+    "physicalBProbeMs": 140312,
+    "seekingEvents": [
+      [
+        140388,
+        1052.94
+      ],
+      [
+        145363,
+        1076.78
+      ],
+      [
+        149404,
+        1095.22
+      ],
+      [
+        154385,
+        1118.98
+      ],
+      [
+        157384,
+        1138.94
+      ],
+      [
+        162397,
+        1160.22
+      ],
+      [
+        165405,
+        1180.46
+      ],
+      [
+        169416,
+        1203.98
+      ],
+      [
+        174418,
+        1224.14
+      ],
+      [
+        178436,
+        1243.54
+      ],
+      [
+        182462,
+        1268.14
+      ],
+      [
+        186492,
+        1290.78
+      ],
+      [
+        190458,
+        1309.74
+      ],
+      [
+        194546,
+        1328.1
+      ]
+    ],
+    "durationchange": {
+      "probeMs": 195978,
+      "durationBefore": 1341.941,
+      "durationAfter": 1341.938167,
+      "time": 1328.1,
+      "buffered": [
+        [
+          930.001,
+          1341.938167
+        ]
+      ],
+      "sameSource": true
+    },
+    "notice": {
+      "probeMs": 195979,
+      "text": "视频、画质或媒体源已变化，旧缓冲任务已停止。"
+    },
+    "after": {
+      "probeMs": 214279,
+      "time": 1328.1,
+      "duration": 1341.938167,
+      "paused": true,
+      "seeking": false,
+      "rate": 1,
+      "muted": true,
+      "quality": "hd1080",
+      "buffered": [
+        [
+          930.001,
+          1341.938167
+        ]
+      ],
+      "sameElement": true,
+      "sameSource": true
+    },
+    "bufferedToEnd": true,
+    "restored": false,
+    "passed": false,
+    "diagnosis": "sourceMatches duration tolerance 0.001s rejects -0.002833s native duration correction despite unchanged media/source/quality; no backward loop occurred."
+  },
+  "reference": {
+    "url": "https://w3c.github.io/media-source/#end-of-stream-algorithm",
+    "retrieved": "2026-10-15",
+    "note": "End-of-stream algorithm updates duration using largest track buffer end; aligns with observed final duration correction, exact YouTube internal call not traced."
+  }
 }

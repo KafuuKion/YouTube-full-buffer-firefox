@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 
 const root = path.resolve(__dirname, '..');
 const sourcePath = path.join(root, 'candidates', 'youtube-buffer-remaining-v2.user.js');
-const outputPath = path.join(root, 'data', 'preview-check-2026-10-13.json');
+const outputPath = path.join(root, 'data', 'preview-check-2026-10-15.json');
 if (!fs.existsSync(sourcePath)) {
   process.stderr.write('Candidate not generated yet; run scripts/build-preview.cjs first.\n');
   process.exit(2);
@@ -461,6 +461,62 @@ async function main() {
     p.mainBuffer.remove(0, 10); await p.settle(run, 100); noRunResources(p, baseline);
     assert.equal(p.state.seeks.length, seeksBefore); assert.ok(!successNotice(p)); return { ...p.observed(), nativeCalls: p.state.nativeRemoves, sourceBufferCount: p.mediaSource.sourceBuffers.length };
   });
+  await check('observed_final_timestamp_shrink_updates_target_and_restores', 'duration_adjustment', async () => {
+    const initialDuration = 1341.941, finalDuration = 1341.938167, originalTime = 957.888931;
+    let p, acceptedTarget, anchoredDuration;
+    p = page({ duration: initialDuration, time: originalTime, ranges: [[930.001, 1000]], onSeek(target, state, video) {
+      if (target <= originalTime) return;
+      state.duration = finalDuration; p.mediaSource.duration = finalDuration;
+      state.ranges = [[930.001, finalDuration]]; p.mainBuffer.ranges = state.ranges.map(range => [...range]);
+      video.dispatchEvent({ type: 'durationchange' });
+      p.api.assertRunIsCurrent(p.api.getRun());
+      acceptedTarget = p.api.getRun().end; anchoredDuration = p.api.getRun().sourceSnapshot.duration;
+      p.mainBuffer.remove(0, target);
+    } });
+    const baseline = p.video.listenerCount(); await p.settle(p.api.bufferRemaining(p.video)); noRunResources(p, baseline);
+    assert.ok(successNotice(p)); assert.equal(p.video.currentTime, originalTime); assert.equal(p.video.paused, true);
+    assert.equal(acceptedTarget, finalDuration); assert.equal(anchoredDuration, initialDuration);
+    assert.equal(p.state.nativeRemoves[0].start, finalDuration, 'Guard must use the corrected current MediaSource duration');
+    assert.equal(p.api.findFirstGap(p.state.ranges, originalTime, finalDuration), null);
+    return { ...p.observed(), initialDuration, finalDuration, anchoredDuration, acceptedTarget, nativeCalls: p.state.nativeRemoves };
+  });
+  await check('small_duration_growth_uses_corrected_end_without_loosening_coverage', 'duration_adjustment', async () => {
+    let p, acceptedTarget;
+    p = page({ onSeek(target, state) {
+      if (target <= 10) return;
+      state.duration = 100.006; p.mediaSource.duration = state.duration;
+      state.ranges = [[10, state.duration]]; p.mainBuffer.ranges = state.ranges.map(range => [...range]);
+      p.api.assertRunIsCurrent(p.api.getRun()); acceptedTarget = p.api.getRun().end;
+    } });
+    const baseline = p.video.listenerCount(); await p.settle(p.api.bufferRemaining(p.video)); noRunResources(p, baseline);
+    assert.ok(successNotice(p)); assert.equal(acceptedTarget, 100.006); assert.equal(p.video.currentTime, 10);
+    assert.notEqual(p.api.findFirstGap([[10, 99.96], [99.98, 100.006]], 10, 100.006), null, 'Internal gaps remain strict after a duration correction');
+    assert.notEqual(p.api.findFirstGap([[10, 99.95]], 10, 100.006), null, 'Corrected endpoint still enforces the original 50ms tail tolerance');
+    return { ...p.observed(), acceptedTarget };
+  });
+  await check('small_duration_correction_during_restore_keeps_original_position', 'duration_adjustment', async () => {
+    let p;
+    p = page({ onSeek(target, state) {
+      if (target > 10) state.ranges = [[10, 100]];
+      else { state.duration = 99.995; p.mediaSource.duration = state.duration; state.ranges = [[10, state.duration]]; }
+    } });
+    const baseline = p.video.listenerCount(); await p.settle(p.api.bufferRemaining(p.video)); noRunResources(p, baseline);
+    assert.ok(successNotice(p)); assert.equal(p.video.currentTime, 10); assert.equal(p.video.paused, true);
+    return p.observed();
+  });
+  await check('duration_corrections_are_bounded_to_initial_snapshot', 'duration_adjustment', async () => {
+    const p = page(); const baseline = p.video.listenerCount(); const task = p.api.bufferRemaining(p.video); await p.advance(100);
+    const run = p.api.getRun(); assert.ok(run);
+    for (const duration of [99.996, 99.992]) {
+      p.state.duration = duration; p.mediaSource.duration = duration; p.fire('durationchange'); await p.advance(10);
+      assert.equal(p.api.getRun(), run); assert.equal(run.end, duration); assert.equal(run.sourceSnapshot.duration, 100);
+    }
+    const seeksBefore = p.state.seeks.length;
+    p.state.duration = 99.988; p.mediaSource.duration = 99.988; p.fire('durationchange');
+    await p.settle(task, 100); noRunResources(p, baseline);
+    assert.equal(p.state.seeks.length, seeksBefore, 'Cumulative change beyond 10ms must not restore an old position');
+    assert.ok(!successNotice(p)); return { ...p.observed(), initialSnapshotDuration: run.sourceSnapshot.duration, lastAcceptedEnd: run.end };
+  });
   await check('restore_status_throw_still_releases_lock_and_resources', 'cleanup', async () => {
     const p = page({ onSeek(target, state) { if (target > 10) state.ranges = [[10, 100]]; } }); const baseline = p.video.listenerCount();
     const getter = p.doc.getElementById; let threw = false;
@@ -513,7 +569,7 @@ async function main() {
   const afterSha256 = crypto.createHash('sha256').update(fs.readFileSync(sourcePath)).digest('hex');
   assert.equal(afterSha256, sha256, 'Candidate must not be changed by the simulation');
   const output = {
-    date: '2026-10-13', method: 'Generated candidate executed with temporary in-memory VM hooks. Virtual media, native asynchronous removal events and virtual timers are modeled; no browser, network, media download or real-time wait.',
+    date: '2026-10-15', method: 'Generated candidate executed with temporary in-memory VM hooks. Virtual media, native asynchronous removal events and virtual timers are modeled; no browser, network, media download or real-time wait.',
     limitation: 'Passing simulations establish code behavior for modeled inputs, not Firefox/YouTube acceptance or real media throughput. MSE browser eviction remains outside script control.',
     source: sourcePath, sourceVersion: source.match(/@version\s+(\S+)/)?.[1], sourceSha256: sha256, sourceUnchanged: true,
     passed: scenarios.filter(result => result.passed).length, failed: scenarios.filter(result => !result.passed).length, scenarios,

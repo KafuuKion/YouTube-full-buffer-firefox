@@ -12,9 +12,9 @@
 
 2026年10月13日已创建git。main分支提交090bd8a保存优化前的完整项目，现用脚本保持原哈希；优化工作在improve-buffer-stability分支进行。独立候选为[`candidates/youtube-buffer-remaining-v2.user.js`](./candidates/youtube-buffer-remaining-v2.user.js)，版本2.0.0-preview.1。
 
-候选实现了恢复后核对、连续进展等待、初始数据等待、媒体源变化停止、手动接管、全屏提示和当前SourceBuffer实例保护。完整候选38项模拟、保护模块34项模拟、语法及产物一致性检查通过。本轮没有安装候选、控制Firefox或下载媒体，模拟结果不构成浏览器验收。使用说明见[优化预览版说明](./docs/preview-v2.md)，可恢复的最新进度见[实现进度](./docs/implementation-progress.md)。
+候选实现了恢复后核对、连续进展等待、初始数据等待、媒体源变化停止、手动接管、全屏提示和当前SourceBuffer实例保护。完整候选38项模拟、保护模块34项模拟、语法及产物一致性检查通过。上述为10月13日模拟阶段结果，模拟本身不构成浏览器验收。使用说明见[优化预览版说明](./docs/preview-v2.md)，可恢复的最新进度见[实现进度](./docs/implementation-progress.md)。
 
-2026年10月15日已获准在Firefox安装和测试，并已打开候选安装页；后续被Mac锁定阻断，安装结果尚未确认，尚未开始视频测试。测试标签必须静音，恢复步骤见[本次Firefox记录](./docs/firefox-acceptance-2026-10-15.md)。
+2026年10月15日在Firefox完成候选安装和源码哈希核对，静音测试中真实B启动/取消通过。完整剩余视频已实际连续缓冲到结尾，但末端约0.003秒时长修正被误判为媒体变化，未恢复原位置，完成场景未通过。preview.2修复草稿已留存，尚未构建或复验。用户要求暂停后已关闭测试视频和临时服务，恢复原版启用、候选停用。恢复步骤见[本次Firefox记录](./docs/firefox-acceptance-2026-10-15.md)和[实现进度](./docs/implementation-progress.md)。
 
 ## 安装或更新
 

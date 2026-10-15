@@ -1,6 +1,6 @@
 {
   "date": "2026-10-15",
-  "status": "fixing_duration_correction",
+  "status": "paused_by_user",
   "candidateVersion": "2.0.0-preview.1",
   "candidateSha256": "4d2483e5c60fac132a3f06a6b0725589594ec672cda93cf6981b944ca746182d",
   "installationPageVerified": true,
@@ -12,7 +12,7 @@
   "browserAcceptance": false,
   "temporaryLocalServerStopped": true,
   "passiveProbeSyntaxChecked": true,
-  "passiveProbeInjected": true,
+  "passiveProbeInjected": false,
   "observations": [
     {
       "step": "candidate_install_page",
@@ -36,7 +36,7 @@
       "exitCode": 0
     }
   ],
-  "nextAction": "Install bounded duration correction fix as preview.2 and repeat non-fast-path completion acceptance.",
+  "nextAction": "Wait for user resume. Read docs/implementation-progress.md before continuing; do not continue tests or background tasks during pause.",
   "installedSource": {
     "bytes": 36602,
     "sha256": "4d2483e5c60fac132a3f06a6b0725589594ec672cda93cf6981b944ca746182d",
@@ -213,5 +213,29 @@
     "url": "https://w3c.github.io/media-source/#end-of-stream-algorithm",
     "retrieved": "2026-10-15",
     "note": "End-of-stream algorithm updates duration using largest track buffer end; aligns with observed final duration correction, exact YouTube internal call not traced."
+  },
+  "pauseCleanup": {
+    "testVideoTabClosed": true,
+    "passiveProbeStoppedBeforeClosing": true,
+    "lastVideoMuted": true,
+    "lastVideoPaused": true,
+    "legacyEnabled": true,
+    "previewEnabled": false,
+    "installedPreviewVersion": "2.0.0-preview.1",
+    "temporaryServerExitCode": 0,
+    "subagentInterrupted": true
+  },
+  "pendingFix": {
+    "sourceVersion": "2.0.0-preview.2",
+    "files": [
+      "src/preview-core.js",
+      "scripts/check-preview.cjs"
+    ],
+    "built": false,
+    "simulationExecuted": false,
+    "installed": false,
+    "browserTested": false,
+    "change": "Fixed initial duration anchor with 10ms adjustment bound; update run.end for same tracked source; four regression scenarios drafted.",
+    "unfinished": "Review drafted fix and regressions, add source/quality combined changes, build candidate, align check-delivery with new dated simulation output, execute lightweight checks, then reinstall and repeat full completion acceptance after user resumes."
   }
 }

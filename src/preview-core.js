@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Buffer Remaining Video Preview (B)
 // @namespace    local.youtube-buffer-remaining-preview
-// @version      2.0.0-preview.1
+// @version      2.0.0-preview.2
 // @description  按B缓冲剩余视频，再按B取消；完成后核对位置和实际缓冲区。
 // @match        https://www.youtube.com/*
 // @match        https://youtube.com/*
@@ -23,6 +23,7 @@
 
   const GAP_EPSILON = 1e-6;
   const TAIL_TOLERANCE = 0.05;
+  const DURATION_ADJUSTMENT_LIMIT = 0.01;
   const PROGRESS_THRESHOLD = 0.02;
   const POSITION_TOLERANCE = 0.25;
   const POLL_MS = 1000;
@@ -181,7 +182,13 @@
     if (getVideo() !== run.video || run.video.isConnected === false || getVideoIdentity() !== run.identity || isAdPlaying(run.video)) return false;
     const current = captureSource(run.video);
     const original = run.sourceSnapshot;
-    return current.src === original.src && current.srcObject === original.srcObject && Number.isFinite(current.duration) && Math.abs(current.duration - original.duration) <= 0.001 && (!original.mediaSource || (current.mediaSource === original.mediaSource && current.generation === original.generation)) && (!original.quality || !current.quality || current.quality === original.quality) && (!original.playerId || !current.playerId || current.playerId === original.playerId);
+    const sameTrackedSource = Boolean(original.mediaSource && current.mediaSource === original.mediaSource && current.generation === original.generation);
+    if (current.src !== original.src || current.srcObject !== original.srcObject || (original.mediaSource && !sameTrackedSource) || (original.quality && current.quality && current.quality !== original.quality) || (original.playerId && current.playerId && current.playerId !== original.playerId)) return false;
+    // Final media timestamps can slightly correct the initial declared duration.
+    // Keep the initial snapshot as the fixed anchor so small changes cannot drift.
+    if (!Number.isFinite(current.duration) || current.duration <= 0 || Math.abs(current.duration - original.duration) > DURATION_ADJUSTMENT_LIMIT || (current.duration !== original.duration && !sameTrackedSource)) return false;
+    run.end = current.duration;
+    return true;
   }
 
   function stopRun(run, reason, message, restoreAllowed = true) {
@@ -372,16 +379,16 @@
         const ranges = readRanges(video);
         const edge = getContiguousBufferedEnd(ranges, from);
         if (edge === null) throw new Error('起点数据已被回收，无法保持连续缓冲。');
-        const gap = findFirstGap(ranges, from, end);
+        const gap = findFirstGap(ranges, from, run.end);
         if (!gap) { completed = true; break; }
-        const target = Math.min(end - GAP_EPSILON, gap.start + Math.min(0.5, (gap.end - gap.start) / 2));
+        const target = Math.min(run.end - GAP_EPSILON, gap.start + Math.min(0.5, (gap.end - gap.start) / 2));
         if (target <= lastTarget + GAP_EPSILON) throw new Error('下一个目标没有向前移动，已停止以避免重复跳转。');
-        showStatus(`正在缓冲剩余部分：${bufferedPercent(ranges, from, end)}%，目标位置${formatTime(target)}。再次按B可取消。`, true);
+        showStatus(`正在缓冲剩余部分：${bufferedPercent(ranges, from, run.end)}%，目标位置${formatTime(target)}。再次按B可取消。`, true);
         seekVideo(video, target, run);
         await waitForProgress(run, target, edge);
         lastTarget = target;
       }
-      if (!completed) completed = !findFirstGap(readRanges(video), from, end);
+      if (!completed) { assertRunIsCurrent(run); completed = !findFirstGap(readRanges(video), from, run.end); }
       if (!completed) throw new Error('已达到定位次数上限，缓冲未完成。');
     } catch (error) { outcome = error.message || '缓冲发生未知错误。'; }
     finally {
@@ -393,7 +400,7 @@
         try { unwatch?.(); } catch (error) { outcome ||= `状态监听清理失败：${error.message}`; }
         try { release?.(); } catch (error) { outcome ||= `缓冲保护恢复失败：${error.message}`; }
         try {
-          if (completed && sourceMatches(run) && findFirstGap(readRanges(video), from, video.duration)) { completed = false; outcome = '恢复播放后缓冲范围已改变，剩余数据没有连续覆盖到结尾。'; }
+          if (completed && sourceMatches(run) && findFirstGap(readRanges(video), from, run.end)) { completed = false; outcome = '恢复播放后缓冲范围已改变，剩余数据没有连续覆盖到结尾。'; }
         } catch (error) {
           completed = false;
           outcome = `无法确认最终缓冲范围：${error.message || '播放器状态不可用。'}`;

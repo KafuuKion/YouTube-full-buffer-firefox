@@ -1,0 +1,40 @@
+{
+  "date": "2026-10-15",
+  "status": "waiting_for_manual_mac_unlock",
+  "candidateVersion": "2.0.0-preview.1",
+  "candidateSha256": "4d2483e5c60fac132a3f06a6b0725589594ec672cda93cf6981b944ca746182d",
+  "installationPageVerified": true,
+  "installationConfirmed": false,
+  "installedSourceVerified": false,
+  "legacyEnabledStateVerified": false,
+  "videoTestStarted": false,
+  "muteVerified": false,
+  "browserAcceptance": false,
+  "temporaryLocalServerStopped": true,
+  "passiveProbeSyntaxChecked": true,
+  "passiveProbeInjected": false,
+  "observations": [
+    {
+      "step": "candidate_install_page",
+      "source": "Firefox accessibility tree via Computer Use",
+      "observed": "Tampermonkey installer shows YouTube Buffer Remaining Video Preview (B) v2.0.0-preview.1, document-start, raw sandbox and loopback candidate source."
+    },
+    {
+      "step": "install_click",
+      "source": "Computer Use action result",
+      "observed": "The Mac is locked and automatic unlock could not unlock it. Ask the user to unlock the Mac manually before continuing."
+    },
+    {
+      "step": "read_only_recheck",
+      "source": "Computer Use state result",
+      "observed": "The Mac is locked and automatic unlock could not unlock it. Ask the user to unlock the Mac manually before continuing."
+    },
+    {
+      "step": "temporary_server_cleanup",
+      "source": "Local server execution result",
+      "observed": "Keyboard interrupt received, exiting.",
+      "exitCode": 0
+    }
+  ],
+  "nextAction": "After the user manually unlocks the Mac, refresh Firefox state and confirm installation before disabling only the legacy script and creating a muted video test tab."
+}

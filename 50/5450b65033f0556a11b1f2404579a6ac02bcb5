@@ -1,0 +1,29 @@
+docs/firefox-acceptance-2026-10-15.md
+  s_cfa022c05e70fe::t_0b2fe1196ba04d 5-10
+src/preview-core.js
+  s_cfa022c05e70fe::t_4f05648e89144b 4,26,185-191,382,384,386,391,403
+docs/implementation-progress.md
+  s_cfa022c05e70fe::t_0b2fe1196ba04d 5,7,9-23
+README.md
+  s_cfa022c05e70fe::t_0b2fe1196ba04d 15,17
+scripts/check-preview.cjs
+  s_cfa022c05e70fe::t_255829557df62a 11,464-519,572
+data/firefox-acceptance-2026-10-15.json
+  s_cfa022c05e70fe::t_0b2fe1196ba04d 3,15,39,216-239
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.49-trip",
+  "base_commit_sha": "505450b65033f0556a11b1f2404579a6ac02bcb5",
+  "prompts": {},
+  "sessions": {
+    "s_cfa022c05e70fe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1115e-1455-7ce2-a3b1-622b4242beac",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

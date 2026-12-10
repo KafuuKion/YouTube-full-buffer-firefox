@@ -1,0 +1,31 @@
+scripts/build-shortcut.cjs
+  s_cfa022c05e70fe::t_15208174e32ea2 1-28
+candidates/youtube-buffer-remaining-shortcut.user.js
+  s_cfa022c05e70fe::t_297612b451514f 1-473
+docs/shortcut-2026-12-10.md
+  s_cfa022c05e70fe::t_aae7bf90c543e4 1-16
+docs/implementation-progress.md
+  s_cfa022c05e70fe::t_aae7bf90c543e4 1,3,5,7,9-12,14,16-19,21,23,25,27,29
+data/shortcut-2026-12-10.json
+  s_cfa022c05e70fe::t_aae7bf90c543e4 1-19
+README.md
+  s_cfa022c05e70fe::t_aae7bf90c543e4 3,11-14,26-27
+docs/checkpoints/implementation-progress-2026-10-15.md
+  s_cfa022c05e70fe::t_aae7bf90c543e4 1-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "0cd8737b2c89d1ade0c1e55e5d4771d8b3f8b409",
+  "prompts": {},
+  "sessions": {
+    "s_cfa022c05e70fe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1115e-1455-7ce2-a3b1-622b4242beac",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

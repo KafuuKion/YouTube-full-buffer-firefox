@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-10",
+  "version": "1.5.2",
+  "file": "candidates/youtube-buffer-remaining-shortcut.user.js",
+  "sha256": "fafcaff78edb3fd00e3bf51f18b98ed06720db90701cfd55c0382da3088adf60",
+  "basis": "youtube-buffer-remaining.user.js",
+  "basisSha256": "db96cc6df0759a5feab0016ac548eb4037c758b8659b0bac5d8e6972cadb192a",
+  "generator": "scripts/build-shortcut.cjs",
+  "changes": [
+    "version and description",
+    "idle requires altKey && metaKey; ctrlKey and shiftKey rejected",
+    "active plain B or start shortcut cancels",
+    "loading and start acknowledgment notices"
+  ],
+  "bufferingImplementationChanged": false,
+  "reviewMethod": "Read original and derived key handler plus complete diff; no browser interaction.",
+  "installedInFirefox": false,
+  "existingBufferOptimizationRemainsPaused": true
+}

@@ -1,12 +1,16 @@
 # YouTube剩余视频缓冲脚本
 
-这是一个适用于Firefox和Tampermonkey的YouTube用户脚本。在普通YouTube视频页面按B键后，脚本会暂停视频，逐段跳转到当前播放位置之后的未缓冲区间，等待YouTube加载这些媒体段，并在完成后尝试恢复原播放位置和原播放状态。再次按B会取消当前任务。焦点位于输入框或可编辑区域时，B不会触发。脚本加载或收到B键时会显示状态提示；如果安装后页面一直未重新载入，Tampermonkey不会在已打开的页面执行新脚本，请刷新YouTube视频页。
+这是一个适用于Firefox和Tampermonkey的YouTube用户脚本。在普通YouTube视频页面按Option+Command+B后，脚本会暂停视频，逐段跳转到当前播放位置之后的未缓冲区间，等待YouTube加载这些媒体段，并在完成后尝试恢复原播放位置和原播放状态。运行中单按B或再按Option+Command+B会取消当前任务。每次新任务都需Option+Command+B启动。焦点位于输入框或可编辑区域时，快捷键不会触发。脚本加载或收到启动快捷键时会显示状态提示；如果安装后页面一直未重新载入，Tampermonkey不会在已打开的页面执行新脚本，请刷新YouTube视频页。
 
 当前本地源码通过暂时包装整页SourceBuffer.remove来保护按键时播放位置之后的媒体段，结束、取消或失败后恢复原方法。这项保护目前没有区分所属播放器，存在兼容性风险，也无法阻止Firefox自身的媒体回收。脚本不拦截`fetch`或`XMLHttpRequest`，不改画质，也不替换YouTube播放器。扫描游标只向前移动；每次跳转后都要求从起始播放位置连续缓冲的范围继续扩展。如果缓冲范围没有前进，脚本会停止并报告未完成，避免在旧位置和目标位置之间循环跳转。单次目标等待最多60秒，整个任务最多运行10分钟或执行600次跳转，达到上限会报告未完成并恢复原播放状态。
 
 脚本尝试检查Firefox报告的缓冲区间是否从按键时的播放位置连续覆盖到视频结尾。当前检查的内部和尾部容差、恢复后的最终复核存在缺陷，成功提示不能完整证明最终播放器状态；具体证据见下方2026年10月13日代码审查。直播和时长未知的视频不支持。较长或高码率视频可能超过浏览器媒体缓冲区限制；Firefox或YouTube也可能回收较早的媒体段或改变供流行为。遇到这种情况脚本会停止并报告未完成，恢复播放状态。脚本无法保证绕过YouTube或Firefox的媒体限制，也不能保证已加载内容会一直留在内存中。
 
 2026年10月6日检查到Firefox的扩展列表包括YouTube Auto HD + FPS、SponsorBlock for YouTube、uBlock Origin和Youtube-shorts block。脚本不替换播放器、不改画质，也不接管网络请求；在缓冲任务运行期间通过整页SourceBuffer原型保护媒体段，结束时恢复原方法。其他扩展仍可能改变YouTube的画质选择、页面导航、网络请求或媒体缓冲行为。
+
+## 当前快捷键修改版
+
+可安装文件为[candidates/youtube-buffer-remaining-shortcut.user.js](./candidates/youtube-buffer-remaining-shortcut.user.js)，版本1.5.2。启动为Option+Command+B，运行中B取消；仅修改原版的快捷键和提示。原版文件和暂停中的优化草稿继续保留。当前状态入口为[实现进度](./docs/implementation-progress.md)。
 
 ## 优化预览版与git留存
 
@@ -19,8 +23,8 @@
 ## 安装或更新
 
 1. 在Firefox打开Tampermonkey的「创建新脚本」页面。
-2. 将[`youtube-buffer-remaining.user.js`](./youtube-buffer-remaining.user.js)的全部内容粘贴到编辑器并保存。本地文件头版本号为1.5.0，历史Firefox验收记录使用1.5.1标签。
-3. 重新载入YouTube视频页面，按B开始缓冲。
+2. 将[candidates/youtube-buffer-remaining-shortcut.user.js](./candidates/youtube-buffer-remaining-shortcut.user.js)的全部内容粘贴到编辑器并保存，版本为1.5.2。
+3. 重新载入YouTube视频页面，按Option+Command+B开始缓冲，运行中按B取消。
 
 已有安装的情况下，在Tampermonkey仪表盘编辑对应脚本，替换为文件中的全部内容并保存。保存后需要刷新已打开的YouTube页面，让Tampermonkey重新注入脚本。
 
